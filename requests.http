@@ -1,0 +1,39 @@
+@baseUrl = http://localhost:5181
+
+### 1. Listar tipos de espacio públicos
+GET {{baseUrl}}/api/tiposespacio
+
+### 2. Listar espacios activos con filtro opcional
+GET {{baseUrl}}/api/espacios?tipoEspacioId=1&nombre=sala
+
+### 3. Iniciar sesión como Estudiante
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "correo": "estudiante@eduspace.mx",
+  "password": "Estudiante123!"
+}
+
+### 4. Iniciar sesión como Operador
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "correo": "operador@eduspace.mx",
+  "password": "Operador123!"
+}
+
+### 5. Crear reserva de aula/cabina (reemplaza <TOKEN_ESTUDIANTE>)
+POST {{baseUrl}}/api/reservas
+Authorization: Bearer <TOKEN_ESTUDIANTE>
+Content-Type: application/json
+
+{
+  "fechaReserva": "2026-12-16T16:00:00",
+  "motivoUso": "Sesión de estudio y práctica de APIs REST",
+  "direccionSede": "Paseo de los Héroes 9211, Zona Río, Tijuana, B.C.",
+  "items": [
+    { "idEspacio": 1, "horas": 2 }
+  ]
+}

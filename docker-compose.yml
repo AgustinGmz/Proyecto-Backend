@@ -1,0 +1,47 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: eduspace-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD:?Crea .env a partir de .env.example}"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - eduspace_sql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q \"SELECT 1\" >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: eduspace-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT:-Development}"
+      ASPNETCORE_URLS: "http://+:8080"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=EduSpaceReservas;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;Encrypt=False"
+      Jwt__Key: "${Jwt__Key:?Configura Jwt__Key en .env}"
+      Jwt__Issuer: "${Jwt__Issuer:-EduSpaceReservas.Api}"
+      Jwt__Audience: "${Jwt__Audience:-EduSpaceReservas.Clients}"
+      Jwt__ExpirationMinutes: "${Jwt__ExpirationMinutes:-120}"
+      Webhook__Secret: "${Webhook__Secret:?Configura Webhook__Secret en .env}"
+      ExternalApis__EnableLiveNominatim: "${ExternalApis__EnableLiveNominatim:-true}"
+      ExternalApis__NominatimBaseUrl: "${ExternalApis__NominatimBaseUrl:-https://nominatim.openstreetmap.org/}"
+      ExternalApis__PaymentGatewayBaseUrl: "${ExternalApis__PaymentGatewayBaseUrl:-https://pagos.ejemplo.test/api/}"
+      ExternalApis__EmailServiceBaseUrl: "${ExternalApis__EmailServiceBaseUrl:-https://correo.ejemplo.test/api/}"
+    ports:
+      - "8080:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  eduspace_sql_data:
